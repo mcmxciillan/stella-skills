@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ParallelWorkerOutputContract",
+  "type": "object",
+  "required": ["node_id", "status", "data", "error"],
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Unique identifier of the worker node."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["success", "failed", "partial_success"],
+      "description": "Execution status of the worker sub-task."
+    },
+    "execution_time_ms": {
+      "type": "integer",
+      "description": "Duration of sub-task execution in milliseconds."
+    },
+    "data": {
+      "type": "array",
+      "description": "List of extracted or generated items.",
+      "items": {
+        "type": "object"
+      }
+    },
+    "error": {
+      "type": ["string", "null"],
+      "description": "Error message if status is failed."
+    }
+  }
+}

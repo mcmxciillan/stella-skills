@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GraphWorkflowManifest",
+  "description": "Declarative definition of a Graph Engineering multi-agent workflow.",
+  "workflow_name": "security_code_audit",
+  "version": "1.0.0",
+  "nodes": [
+    {
+      "id": "scan_file_alpha",
+      "role": "worker",
+      "model_tier": "flash",
+      "skill": "parallel-fanout-worker",
+      "input_params": {
+        "file_path": "src/auth/jwt.py",
+        "rule_set": "security_owasp_top10"
+      },
+      "isolation": {
+        "type": "workspace_read_only"
+      }
+    },
+    {
+      "id": "scan_file_beta",
+      "role": "worker",
+      "model_tier": "flash",
+      "skill": "parallel-fanout-worker",
+      "input_params": {
+        "file_path": "src/api/router.py",
+        "rule_set": "security_owasp_top10"
+      },
+      "isolation": {
+        "type": "workspace_read_only"
+      }
+    },
+    {
+      "id": "verify_findings",
+      "role": "verifier",
+      "model_tier": "pro",
+      "skill": "adversarial-verifier",
+      "input_params": {
+        "mode": "disprove_hypothesis"
+      }
+    },
+    {
+      "id": "synthesize_report",
+      "role": "synthesizer",
+      "model_tier": "pro",
+      "skill": "graph-orchestrator",
+      "input_params": {
+        "output_format": "markdown_report"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": ["scan_file_alpha", "scan_file_beta"],
+      "to": "reduce_code_flatten",
+      "type": "fan_in_barrier",
+      "deterministic_reduction": "flatten_and_dedupe_json"
+    },
+    {
+      "from": "reduce_code_flatten",
+      "to": "verify_findings",
+      "type": "streaming"
+    },
+    {
+      "from": "verify_findings",
+      "to": "synthesize_report",
+      "type": "direct"
+    }
+  ]
+}
