@@ -13,10 +13,29 @@ The **Converging Loop Hunter** skill provides a safe framework for open-ended, i
 
 When an agent runs an open-ended loop, a common failure mode is **rediscovering the same dead ends** or re-flagging previously rejected items. This consumes unbounded API budget and causes infinite execution loops.
 
-### The Fix: Dual Ledger System
+### The Fix: Dual Ledger System (`ledger_loop.py`)
 Every converging loop **MUST** maintain a persistent history ledger containing two distinct sets:
-1. `seen_confirmed`: Items discovered and verified as valid.
-2. `seen_rejected`: Items discovered but rejected during verification/filtering.
+1. `confirmed`: Items discovered and verified as valid.
+2. `rejected`: Items discovered but rejected during verification/filtering.
+
+Use the built-in ledger engine ([`references/ledger_loop.py`](file:///Users/coreymcmillan/code/stella/skills/converging-loop-hunter/references/ledger_loop.py)):
+
+```python
+from references.ledger_loop import LedgerEngine
+
+ledger = LedgerEngine()
+
+# Check if candidate has been seen before
+if ledger.is_seen(candidate):
+    # Discard candidate immediately; do not re-process or re-verify
+    continue
+
+# Record verification outcome
+if is_valid:
+    ledger.record_confirmed(candidate)
+else:
+    ledger.record_rejected(candidate)
+```
 
 ```
        Candidate Item
@@ -34,17 +53,16 @@ The loop must run iteratively until no new valid findings are uncovered across $
 
 ```python
 def run_converging_loop(max_iterations=10, dry_threshold=2):
-    ledger = set()  # Tracks hashes of all seen candidates (confirmed + rejected)
+    ledger = LedgerEngine()
     consecutive_dry_rounds = 0
     iteration = 0
-    all_findings = []
 
     while iteration < max_iterations and consecutive_dry_rounds < dry_threshold:
         iteration += 1
         raw_candidates = run_discovery_agent(iteration)
         
-        # Filter out anything seen before
-        new_candidates = [c for c in raw_candidates if hash_candidate(c) not in ledger]
+        # Filter out anything seen before in ledger
+        new_candidates = [c for c in raw_candidates if not ledger.is_seen(c)]
         
         if not new_candidates:
             consecutive_dry_rounds += 1
@@ -53,11 +71,10 @@ def run_converging_loop(max_iterations=10, dry_threshold=2):
         consecutive_dry_rounds = 0  # Reset dry counter on new discovery
         
         for cand in new_candidates:
-            ledger.add(hash_candidate(cand))
             if verify_candidate(cand):
-                all_findings.append(cand)
-                
-    return all_findings
+                ledger.record_confirmed(cand)
+            else:
+                ledger.record_rejected(cand)
 ```
 
 ---

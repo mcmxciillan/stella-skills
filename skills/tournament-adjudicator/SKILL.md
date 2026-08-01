@@ -20,7 +20,9 @@ This yields a deterministic ranking with clear comparative rationales.
 
 ---
 
-## 2. Tournament Bracket Protocol
+## 2. Tournament Bracket Protocol (`tournament_runner.py`)
+
+Agents or python orchestrators can run knockout brackets using [`references/tournament_runner.py`](file:///Users/coreymcmillan/code/stella/skills/tournament-adjudicator/references/tournament_runner.py):
 
 ```
 Round 1 (Pairwise)            Semis                         Final

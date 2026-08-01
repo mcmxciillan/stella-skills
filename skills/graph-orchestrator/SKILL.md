@@ -26,7 +26,17 @@ Linear chains inside a single long context suffer from three fundamental breakdo
 
 ---
 
-## 2. Topology Selection Guide
+## 2. Manifest Validation Tool
+
+Agents can validate declarative graph manifests for false edges and unneeded barriers using the built-in runner tool:
+
+```bash
+python3 skills/graph-orchestrator/scripts/graph_runner.py --manifest skills/graph-orchestrator/examples/manifest_template.json
+```
+
+---
+
+## 3. Topology Selection Guide
 
 When decomposing a complex task, choose from the following six core graph topologies:
 
@@ -62,7 +72,7 @@ When decomposing a complex task, choose from the following six core graph topolo
 
 ---
 
-## 3. Cost & Latency Optimization Rules
+## 4. Cost & Latency Optimization Rules
 
 ### Rule 1: Streaming over Synchronization Barriers
 * **Barrier**: A point where downstream execution waits for *all* upstream parallel nodes to finish.
@@ -70,7 +80,7 @@ When decomposing a complex task, choose from the following six core graph topolo
 * **Directive**: Default to streaming. Only use a barrier when a stage genuinely requires the global dataset (e.g., cross-set deduplication or global ranking).
 
 ### Rule 2: Model Tiering
-Do not run every node on the session's default high-capability model.
+Do not run every node on the session's default high-capacity model.
 * **Fast/Cheaper Models**: Bounded extraction, single-file analysis, classification, formatting.
 * **Top-Tier Models**: Complex synthesis, adversarial verification, adjudication of disputed findings.
 
@@ -83,7 +93,7 @@ Never use an LLM node to perform operations that plain code can do deterministic
 
 ---
 
-## 4. Graph Execution Checklist
+## 5. Graph Execution Checklist
 
 Before dispatching an agent graph, verify:
 - [ ] Have all "false edges" (sequential waits without data dependency) been removed?
@@ -95,7 +105,7 @@ Before dispatching an agent graph, verify:
 
 ---
 
-## 5. Reference Documentation
+## 6. Reference Documentation
 
 For detailed specs and templates, read the subdocs in `references/`:
 * [Topologies Spec](file:///Users/coreymcmillan/code/stella/skills/graph-orchestrator/references/topologies.md)

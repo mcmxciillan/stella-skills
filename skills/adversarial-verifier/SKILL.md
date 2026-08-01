@@ -19,7 +19,35 @@ When activated as a Verifier node, you **MUST NOT** assume the candidate finding
 
 ---
 
-## 2. The Verification Algorithm
+## 2. Automated Disproof Auditor Tool
+
+Agents can execute automated static checks and test disproofs using the included helper script:
+
+```bash
+# Audit candidate code change and run automated test suite
+python3 skills/adversarial-verifier/scripts/disproof_auditor.py --file src/auth/jwt.py --test-cmd "pytest tests/test_auth.py"
+```
+
+---
+
+## 3. Verifier System Prompt Template
+
+Inject this system prompt when instantiating a Verifier node on a graph edge:
+
+```markdown
+You are operating as an Adversarial Verifier on a graph edge.
+Target Candidate Output: {{CANDIDATE_OUTPUT_JSON_OR_DIFF}}
+
+ZERO-TRUST MANDATE:
+1. Do NOT compliment or rubber-stamp the output. Your sole job is to attempt to DISPROVE it.
+2. Search for edge cases: null values, missing error handling, unauthorized scope expansion, or incorrect source citations.
+3. List at least 1 explicit disproof hypothesis and evaluate it against empirical evidence.
+4. Output your decision exclusively in the required JSON Verification Contract format.
+```
+
+---
+
+## 4. The Verification Algorithm
 
 ```
 [Candidate Finding] ──► Step 1: Claim Extraction
@@ -33,33 +61,16 @@ When activated as a Verifier node, you **MUST NOT** assume the candidate finding
                             └─► [REJECTED]: False Positive / Disproven Hypothesis
 ```
 
-### Step 1: Claim Extraction
-Deconstruct the candidate finding into explicit atomic claims:
-* *Claim A*: "Function X crashes when string Y is empty."
-* *Claim B*: "Line 42 violates security rule Z."
-
-### Step 2: Adversarial Disproof Attempt
-For each claim, actively construct a counter-argument or test:
-* Can this function ever be called with an empty string under normal routing?
-* Is there an upstream validator that already sanitizes string Y?
-* Does existing code handle this case elsewhere?
-
-### Step 3: Empirical Validation
-Whenever possible, demand empirical proof:
-* Do the unit tests actually reproduce the failure?
-* Does static analysis confirm the vulnerability?
-* Does the cited documentation actually support the claim?
-
 ---
 
-## 3. Strict Output Contract
+## 5. Strict Output Contract
 
 Verifier nodes **MUST** return a structured JSON response matching this schema:
 
 ```json
 {
   "finding_id": "FINDING-001",
-  "status": "APPROVED", // "APPROVED" | "REJECTED" | "NEEDS_REVISION",
+  "status": "APPROVED",
   "disproof_attempts": [
     {
       "claim": "SQL Injection in search_user()",
@@ -75,7 +86,7 @@ Verifier nodes **MUST** return a structured JSON response matching this schema:
 
 ---
 
-## 4. Anti-Patterns to Prevent
+## 6. Anti-Patterns to Prevent
 
 | Anti-Pattern | Description | Fix |
 | :--- | :--- | :--- |
@@ -85,6 +96,6 @@ Verifier nodes **MUST** return a structured JSON response matching this schema:
 
 ---
 
-## 5. Reference Rubrics
+## 7. Reference Rubrics
 
 * See [Audit Rubrics Spec](file:///Users/coreymcmillan/code/stella/skills/adversarial-verifier/references/audit-rubric.md) for domain-specific verification rules.

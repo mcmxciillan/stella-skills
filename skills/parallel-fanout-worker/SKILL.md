@@ -11,10 +11,19 @@ The **Parallel Fan-Out Worker** skill governs subagent nodes running in parallel
 
 ## 1. Core Directives for Parallel Workers
 
-### A. Workspace Isolation
+### A. Workspace Isolation (Git Worktrees)
 When parallel worker nodes write or edit files in a repository:
-* **Requirement**: Each worker MUST run in an isolated environment (e.g. Git worktree, separate subdirectory, or temporary isolated workspace).
-* **Collision Prevention**: Never allow multiple concurrent workers to edit files in the same working tree simultaneously.
+* **Requirement**: Each worker MUST run in an isolated environment using Git worktrees.
+* **Helper Script**: Agents can invoke the built-in worktree manager:
+  ```bash
+  # Create temporary isolated worktree for node_102
+  WORKTREE_PATH=$(python3 skills/parallel-fanout-worker/scripts/isolate_worktree.py create --repo . --node-id node_102)
+  
+  # Run worker inside WORKTREE_PATH
+  
+  # Cleanup worktree when finished
+  python3 skills/parallel-fanout-worker/scripts/isolate_worktree.py remove --worktree "$WORKTREE_PATH"
+  ```
 
 ### B. Fault Tolerance & Fallback Strategy
 * Parallel runs must be non-blocking for the overall batch.
@@ -24,7 +33,24 @@ When parallel worker nodes write or edit files in a repository:
 
 ---
 
-## 2. Output Contract Schema
+## 2. Worker System Prompt Template
+
+When initializing a subagent worker node, inject this prompt header:
+
+```markdown
+You are executing as a Bounded Worker Node in a parallel Fan-Out Graph.
+- Target Scope: {{TARGET_FILE_OR_ITEM}}
+- Input Parameters: {{INPUT_PARAMS_JSON}}
+
+DIRECTIVES:
+1. Focus exclusively on your target scope. Do not scan or modify outside files.
+2. Produce your final output ONLY as a valid JSON object matching the ParallelWorkerOutputContract schema.
+3. If an error occurs, set status="failed", set error="<description>", and return an empty data list.
+```
+
+---
+
+## 3. Output Contract Schema
 
 All worker nodes operating under this skill must return a payload conforming to [output-contract-schema.json](file:///Users/coreymcmillan/code/stella/skills/parallel-fanout-worker/references/output-contract-schema.json):
 
@@ -47,11 +73,10 @@ All worker nodes operating under this skill must return a payload conforming to 
 
 ---
 
-## 3. Deterministic Code Reduction
+## 4. Deterministic Code Reduction (Zero LLM Cost)
 
-Once parallel workers complete their tasks, the orchestrator flattens and deduplicates worker results using pure deterministic code rather than calling another LLM node.
+Once parallel workers complete their tasks, the orchestrator flattens and deduplicates worker results using pure deterministic code:
 
-### Deterministic Reduction Protocol (Python Example)
 ```python
 def reduce_worker_outputs(results: list[dict]) -> list[dict]:
     """Flattens worker responses, removes failed payloads, and dedupes items by location."""
@@ -72,9 +97,9 @@ def reduce_worker_outputs(results: list[dict]) -> list[dict]:
 
 ---
 
-## 4. Checklist for Parallel Worker Implementation
+## 5. Checklist for Parallel Worker Implementation
 
 - [ ] Is worker scope strictly isolated to 1 file / 1 item?
 - [ ] Is output returned as validated, parsable JSON?
 - [ ] Are failures trapped and converted to empty result sets?
-- [ ] Is workspace write isolation active if file edits are being performed?
+- [ ] Is workspace write isolation active if file edits are being performed (`isolate_worktree.py`)?
