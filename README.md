@@ -19,20 +19,20 @@
 
                S T A R   O F   I S H T A R   A R C H I T E C T U R E
 
-  ____ ____    _    ____  _   _   _____ _   _  ____ _____ _   _ _____ _____ ____ _____ _   _  ____
- / ___|  _ \  / \  |  _ \| | | | | ____| \ | |/ ___|_   _| \ | | ____| ____|  _ \_   _| \ | |/ ___|
-| |  _| |_) |/ _ \ | |_) | |_| | |  _| |  \| | |  _  | | |  \| |  _| |  _| | |_) || | |  \| | |  _
-| |_| |  _ <| ___ \|  __/|  _  | | |___| |\  | |_| | | | | |\  | |___| |___|  _ < | | | |\  | |_| |
- \____|_| \_\_/   \_\_|   |_| |_| |_____|_| \_|\____| |_| |_| \_|_____|_____|_| \_\|_| |_| \_|\____|
+ _____ _____ _____ _     _        _     ____  _  _____ _     _     ____ 
+/  __/__ __/  __// \   / \      / \   / ___|/ |/  __/| \   / \   / ___|
+|  \   / \  |  \  | |   | |      | |   | \___| ||  \  | |   | |   | \___
+\__ \  | |  |  /_ | |_/\| |_/\   | |_/\\___  | ||  /_ | |_/\| |_/\\___  |
+/___/  \_/  \____\\____/\____/   \____/\____/\_|\____\\____/\____/\____/
 
-                        S K I L L   S U I T E   &   U S E R   G U I D E
+                     G R A P H   E N G I N E E R I N G
 ```
 
-# 🕸️ Graph Engineering Agent Skill Suite
+# 🕸️ Stella Skills: Graph Engineering Suite
 
 > **"A prompter asks a question. An architect draws a graph."**
 
-Welcome to the **Graph Engineering Agent Skill Suite**—a production-ready, open-source library of downloadable **Agent Skills** designed to equip AI agents (Claude Code, Antigravity, AutoGen, LangGraph, custom SDKs) with the principles of **Graph Engineering**.
+Welcome to **Stella Skills**—a production-ready, open-source library of downloadable **Agent Skills** designed to equip AI agents (Claude Code, Antigravity, AutoGen, LangGraph, custom SDKs) with the principles of **Graph Engineering**.
 
 This repository serves as both a **reusable skill package** for your AI agents and a **comprehensive User Guide** for developers building high-performance, cost-effective multi-agent systems.
 
