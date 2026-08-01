@@ -1,0 +1,10 @@
+# Temporary worktrees created by parallel-fanout-worker
+.worktrees/
+
+# Persistent history ledgers created by converging-loop-hunter
+.agent_loop_ledger.json
+
+# Python bytecode & cache
+__pycache__/
+*.pyc
+*.pyo

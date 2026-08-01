@@ -52,7 +52,7 @@ DIRECTIVES:
 
 ## 3. Output Contract Schema
 
-All worker nodes operating under this skill must return a payload conforming to [output-contract-schema.json](file:///Users/coreymcmillan/code/stella/skills/parallel-fanout-worker/references/output-contract-schema.json):
+All worker nodes operating under this skill must return a payload conforming to [output-contract-schema.json](references/output-contract-schema.json):
 
 ```json
 {

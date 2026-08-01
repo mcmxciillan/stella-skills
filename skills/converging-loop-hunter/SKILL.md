@@ -18,7 +18,7 @@ Every converging loop **MUST** maintain a persistent history ledger containing t
 1. `confirmed`: Items discovered and verified as valid.
 2. `rejected`: Items discovered but rejected during verification/filtering.
 
-Use the built-in ledger engine ([`references/ledger_loop.py`](file:///Users/coreymcmillan/code/stella/skills/converging-loop-hunter/references/ledger_loop.py)):
+Use the built-in ledger engine ([`references/ledger_loop.py`](references/ledger_loop.py)):
 
 ```python
 from references.ledger_loop import LedgerEngine

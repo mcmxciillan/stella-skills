@@ -107,7 +107,7 @@ Before dispatching an agent graph, verify:
 
 ## 6. Reference Documentation
 
-For detailed specs and templates, read the subdocs in `references/`:
-* [Topologies Spec](file:///Users/coreymcmillan/code/stella/skills/graph-orchestrator/references/topologies.md)
-* [Diagnostic & Audit Checklist](file:///Users/coreymcmillan/code/stella/skills/graph-orchestrator/references/diagnostic-checklist.md)
-* [Workflow Manifest Example](file:///Users/coreymcmillan/code/stella/skills/graph-orchestrator/examples/manifest_template.json)
+For detailed specs and templates, read the subdocs:
+* [Topologies Spec](references/topologies.md)
+* [Diagnostic & Audit Checklist](references/diagnostic-checklist.md)
+* [Workflow Manifest Example](examples/manifest_template.json)

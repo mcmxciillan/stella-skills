@@ -98,4 +98,4 @@ Verifier nodes **MUST** return a structured JSON response matching this schema:
 
 ## 7. Reference Rubrics
 
-* See [Audit Rubrics Spec](file:///Users/coreymcmillan/code/stella/skills/adversarial-verifier/references/audit-rubric.md) for domain-specific verification rules.
+* See [Audit Rubrics Spec](references/audit-rubric.md) for domain-specific verification rules.

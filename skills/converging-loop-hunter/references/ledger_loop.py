@@ -27,6 +27,10 @@ class LedgerEngine:
                 print(f"Error loading ledger: {e}", file=sys.stderr)
 
     def save(self):
+        parent_dir = os.path.dirname(os.path.abspath(self.ledger_file))
+        if parent_dir:
+            os.makedirs(parent_dir, exist_ok=True)
+            
         with open(self.ledger_file, "w") as f:
             json.dump({
                 "confirmed": list(self.confirmed),
