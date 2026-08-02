@@ -3,7 +3,7 @@
   "title": "GraphWorkflowManifest",
   "description": "Declarative definition of a Graph Engineering multi-agent workflow.",
   "workflow_name": "security_code_audit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "nodes": [
     {
       "id": "scan_file_alpha",
@@ -32,10 +32,17 @@
       }
     },
     {
+      "id": "anchor_unit_test",
+      "role": "anchor_truth_node",
+      "skill": "anchor-truth-node",
+      "command": "pytest tests/unit/"
+    },
+    {
       "id": "verify_findings",
       "role": "verifier",
       "model_tier": "pro",
       "skill": "adversarial-verifier",
+      "context_wall": true,
       "input_params": {
         "mode": "disprove_hypothesis"
       }
@@ -59,8 +66,14 @@
     },
     {
       "from": "reduce_code_flatten",
-      "to": "verify_findings",
+      "to": "anchor_unit_test",
       "type": "streaming"
+    },
+    {
+      "from": "anchor_unit_test",
+      "to": "verify_findings",
+      "type": "streaming",
+      "context_wall": true
     },
     {
       "from": "verify_findings",

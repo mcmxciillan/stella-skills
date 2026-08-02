@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
 Persistent History Ledger & Loop-Until-Dry Engine for Converging Loop Hunter.
-Tracks confirmed and rejected candidate hashes to eliminate infinite rediscovery loops.
+Tracks confirmed and rejected candidate hashes and enforces the 3-way stopping condition:
+1. Dry Threshold (K consecutive empty rounds)
+2. Max Iterations Cap
+3. Cumulative Token/Cost Budget Limit
 """
 
 import hashlib
@@ -10,8 +13,10 @@ import os
 import sys
 
 class LedgerEngine:
-    def __init__(self, ledger_file: str = ".agent_loop_ledger.json"):
+    def __init__(self, ledger_file: str = ".agent_loop_ledger.json", max_token_budget: int = 100000):
         self.ledger_file = ledger_file
+        self.max_token_budget = max_token_budget
+        self.consumed_tokens = 0
         self.confirmed = set()
         self.rejected = set()
         self._load()
@@ -23,6 +28,7 @@ class LedgerEngine:
                     data = json.load(f)
                     self.confirmed = set(data.get("confirmed", []))
                     self.rejected = set(data.get("rejected", []))
+                    self.consumed_tokens = data.get("consumed_tokens", 0)
             except Exception as e:
                 print(f"Error loading ledger: {e}", file=sys.stderr)
 
@@ -34,8 +40,16 @@ class LedgerEngine:
         with open(self.ledger_file, "w") as f:
             json.dump({
                 "confirmed": list(self.confirmed),
-                "rejected": list(self.rejected)
+                "rejected": list(self.rejected),
+                "consumed_tokens": self.consumed_tokens
             }, f, indent=2)
+
+    def add_token_cost(self, tokens: int):
+        self.consumed_tokens += tokens
+        self.save()
+
+    def is_budget_exceeded(self) -> bool:
+        return self.consumed_tokens >= self.max_token_budget
 
     def hash_candidate(self, candidate_payload: dict | str) -> str:
         """Generates a stable SHA-256 fingerprint for a candidate finding."""
@@ -60,6 +74,16 @@ class LedgerEngine:
         self.rejected.add(h)
         self.save()
 
+def should_terminate_loop(iteration: int, max_iterations: int, consecutive_dry: int, dry_threshold: int, ledger: LedgerEngine) -> tuple[bool, str]:
+    """Evaluates the mandatory 3-way stopping conditions."""
+    if consecutive_dry >= dry_threshold:
+        return True, f"Dry Threshold Reached ({consecutive_dry} consecutive empty rounds)."
+    if iteration >= max_iterations:
+        return True, f"Max Iterations Cap Reached ({iteration}/{max_iterations})."
+    if ledger.is_budget_exceeded():
+        return True, f"Token Budget Exceeded ({ledger.consumed_tokens}/{ledger.max_token_budget})."
+    return False, ""
+
 if __name__ == "__main__":
     ledger = LedgerEngine()
-    print(f"Ledger initialized. Confirmed items: {len(ledger.confirmed)}, Rejected items: {len(ledger.rejected)}")
+    print(f"Ledger initialized. Confirmed: {len(ledger.confirmed)}, Rejected: {len(ledger.rejected)}, Tokens: {ledger.consumed_tokens}/{ledger.max_token_budget}")

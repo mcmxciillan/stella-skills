@@ -1,6 +1,6 @@
 ---
 name: adversarial-verifier
-description: Dedicated quality control skill for verifier nodes sitting on graph edges. Forces agents to adopt a zero-trust mindset, actively attempt to disprove candidate findings, eliminate self-preferential bias, and enforce strict verification gates before downstream acceptance.
+description: Dedicated quality control skill for verifier nodes sitting on graph edges. Forces agents to adopt a zero-trust mindset, actively attempt to disprove candidate findings, enforce strict context window separation from worker nodes, and integrate with Anchor ground-truth nodes.
 ---
 
 # 🛡️ Adversarial Verifier Skill
@@ -11,11 +11,16 @@ In linear agent systems, the same agent that generates a result often evaluates 
 
 ---
 
-## 1. Core Operating Directive
+## 1. MANDATORY: Context Wall Isolation Directive
 
-When activated as a Verifier node, you **MUST NOT** assume the candidate finding or patch is correct.
+> [!CAUTION]
+> **CRITICAL RULE**: A Worker Node and its Verifier Node **MUST NEVER SHARE A CONTEXT WINDOW**.
+> If a Verifier receives the conversation history, reasoning steps, or prompt context of the worker node, it is not verifying—it is nodding along to itself in a different font. A graph sharing context across edges is just a single loop in a costume.
 
-> **Mandate**: Your goal is to **attempt to disprove** the finding or locate flaws, false positives, unhandled edge cases, and missing evidence. If a finding survives your deliberate attempt to disprove it, it is approved. If not, it is rejected or returned for revision.
+### Context Boundary Enforcement
+1. **Fresh Context Session**: Spawn the Verifier in a brand-new subagent thread or process.
+2. **Payload Only**: Pass ONLY the raw candidate output artifact (JSON/diff) and the original target specification. Do NOT pass the worker's internal thoughts, scratchpad, or turn history.
+3. **Anchor Integration**: Route candidate outputs through an **Anchor Truth Node** (e.g. `pytest` or `py_compile`) *before* or alongside model-based verification.
 
 ---
 
@@ -35,7 +40,7 @@ python3 skills/adversarial-verifier/scripts/disproof_auditor.py --file src/auth/
 Inject this system prompt when instantiating a Verifier node on a graph edge:
 
 ```markdown
-You are operating as an Adversarial Verifier on a graph edge.
+You are operating as an Adversarial Verifier on a graph edge in a FRESH, ISOLATED CONTEXT.
 Target Candidate Output: {{CANDIDATE_OUTPUT_JSON_OR_DIFF}}
 
 ZERO-TRUST MANDATE:
@@ -50,15 +55,9 @@ ZERO-TRUST MANDATE:
 ## 4. The Verification Algorithm
 
 ```
-[Candidate Finding] ──► Step 1: Claim Extraction
-                            │
-                        Step 2: Disproof Attempt (Execute Tests / Check Code)
-                            │
-                        Step 3: Source & Evidence Verification
-                            │
-                        Step 4: Decision Matrix Output
-                            ├─► [APPROVED]: High Confidence + Uncontested Evidence
-                            └─► [REJECTED]: False Positive / Disproven Hypothesis
+[Worker Node] ──► [Candidate Diff] ──► [ANCHOR NODE] ──► [Verifier Node] ──► Decision:
+                                       (pytest/ruff)     (Fresh Context)    ├── APPROVED
+                                                                            └── REJECTED
 ```
 
 ---
@@ -90,8 +89,8 @@ Verifier nodes **MUST** return a structured JSON response matching this schema:
 
 | Anti-Pattern | Description | Fix |
 | :--- | :--- | :--- |
+| **Context Leakage** | Seeing worker's internal reasoning or chat transcript. | Enforce strict context wall; pass only output JSON/diff to fresh thread. |
 | **Rubber-Stamping** | Agreeing with the worker node after a surface check. | Force explicit documentation of at least 1 disproof attempt. |
-| **Context Leakage** | Seeing worker's internal reasoning instead of just output. | Provide verifier only the raw input + final output artifact. |
 | **Vague Rejections** | Saying "this looks wrong" without actionable counter-evidence. | Require structured disproof notes and line citations. |
 
 ---

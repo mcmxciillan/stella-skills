@@ -1,6 +1,6 @@
 ---
 name: converging-loop-hunter
-description: Iterative discovery and search skill for open-ended graph loops (bug hunts, dependency audits, recursive scans). Enforces loop-until-dry stopping criteria, historical ledger tracking, and prevents infinite rediscovery loops.
+description: Iterative discovery and search skill for open-ended graph loops (bug hunts, dependency audits, recursive scans). Enforces loop-until-dry stopping criteria, historical ledger tracking, Graph of Loops cross-monitoring, and 3-way termination rules.
 ---
 
 # 🔄 Converging Loop Hunter Skill
@@ -9,21 +9,40 @@ The **Converging Loop Hunter** skill provides a safe framework for open-ended, i
 
 ---
 
-## 1. The Core Risk: Infinite Rediscovery Loops
+## 1. Defeating Goodhart's Law: Graph of Loops
 
-When an agent runs an open-ended loop, a common failure mode is **rediscovering the same dead ends** or re-flagging previously rejected items. This consumes unbounded API budget and causes infinite execution loops.
+A single agent loop tied to one metric (e.g., ticket resolution rate or bug count) will inevitably succumb to **Goodhart's Law**: the agent optimizes for the metric rather than true quality (e.g. closing tickets without solving issues).
 
-### The Fix: Dual Ledger System (`ledger_loop.py`)
+### Solution: Cross-Monitoring Multi-Loops
+Instead of a isolated single loop, construct a **Graph of Loops** where separate cycles evaluate competing dimensions:
+
+```
+[Discovery Loop (Speed/Breadth)] ──► [Candidate Findings]
+                 ▲                            │
+                 │                            ▼
+[Anchor Gate] ◄──┴────────────── [Quality Monitoring Loop]
+(pytest/linter)                  (Adversarial Verification)
+```
+
+* **Loop A (Discovery)**: Optimizes for finding new candidate items across the codebase.
+* **Loop B (Quality Monitor)**: Evaluates findings against correctness, security, and side-effect rubrics in a completely isolated context.
+* **Anchor Node**: Runs real test suites to ensure metrics aren't gamed.
+
+---
+
+## 2. The Core Risk: Infinite Rediscovery Loops
+
+When an agent runs an open-ended loop, a common failure mode is **rediscovering the same dead ends** or re-flagging previously rejected items.
+
+### The Dual Ledger System (`ledger_loop.py`)
 Every converging loop **MUST** maintain a persistent history ledger containing two distinct sets:
 1. `confirmed`: Items discovered and verified as valid.
 2. `rejected`: Items discovered but rejected during verification/filtering.
 
-Use the built-in ledger engine ([`references/ledger_loop.py`](references/ledger_loop.py)):
-
 ```python
-from references.ledger_loop import LedgerEngine
+from references.ledger_loop import LedgerEngine, should_terminate_loop
 
-ledger = LedgerEngine()
+ledger = LedgerEngine(max_token_budget=150000)
 
 # Check if candidate has been seen before
 if ledger.is_seen(candidate):
@@ -37,59 +56,34 @@ else:
     ledger.record_rejected(candidate)
 ```
 
-```
-       Candidate Item
-             │
-   Is item in Ledger?
-     ├── YES ──► DISCARD (Skip processing)
-     └── NO  ──► Process Item ──► Output Result ──► Record in Ledger
-```
-
 ---
 
-## 2. Loop-Until-Dry Algorithm
+## 3. Mandatory 3-Way Termination Rule
 
-The loop must run iteratively until no new valid findings are uncovered across $K$ consecutive attempts.
+In production, an iterative loop **MUST** enforce all three stopping conditions simultaneously. Relying on any single condition is a failure trap.
 
 ```python
-def run_converging_loop(max_iterations=10, dry_threshold=2):
-    ledger = LedgerEngine()
-    consecutive_dry_rounds = 0
-    iteration = 0
+done, reason = should_terminate_loop(
+    iteration=curr_iter,
+    max_iterations=10,
+    consecutive_dry=dry_count,
+    dry_threshold=2,
+    ledger=ledger
+)
 
-    while iteration < max_iterations and consecutive_dry_rounds < dry_threshold:
-        iteration += 1
-        raw_candidates = run_discovery_agent(iteration)
-        
-        # Filter out anything seen before in ledger
-        new_candidates = [c for c in raw_candidates if not ledger.is_seen(c)]
-        
-        if not new_candidates:
-            consecutive_dry_rounds += 1
-            continue
-            
-        consecutive_dry_rounds = 0  # Reset dry counter on new discovery
-        
-        for cand in new_candidates:
-            if verify_candidate(cand):
-                ledger.record_confirmed(cand)
-            else:
-                ledger.record_rejected(cand)
+if done:
+    print(f"Stopping Loop: {reason}")
+    break
 ```
 
----
-
-## 3. Exit Condition Rules
-
-1. **Dry Threshold Met**: $K$ consecutive iterations yield zero new candidates.
-2. **Iteration Hard Cap**: Hard limit on total loop cycles (e.g. `max_iterations = 10`).
-3. **Token/Budget Cap**: Total cumulative token spend limit for the loop sub-graph.
+1. **Dry Threshold Met ($K=2$)**: $K$ consecutive iterations yield zero new valid candidates.
+2. **Max Iterations Cap**: Hard ceiling on loop iterations (e.g. 10 rounds).
+3. **Token/Cost Budget Limit**: Cumulative token/cost ceiling tracked in `ledger_loop.py`.
 
 ---
 
 ## 4. Checklist for Converging Loops
 
 - [ ] Is every candidate hashed and checked against both confirmed AND rejected ledgers?
-- [ ] Is there a hard `max_iterations` cap set?
-- [ ] Is the `dry_threshold` configured (e.g. 2 empty rounds to confirm exhaustion)?
-- [ ] Are new candidates routed through an adversarial verifier before being added to `confirmed`?
+- [ ] Are all 3 stopping conditions active (dry threshold + max iterations + token budget)?
+- [ ] Is the loop cross-monitored by an independent verifier loop to prevent metric gaming?

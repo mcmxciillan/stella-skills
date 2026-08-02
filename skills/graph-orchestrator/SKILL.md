@@ -1,6 +1,6 @@
 ---
 name: graph-orchestrator
-description: Master architectural skill for AI agents to design, orchestrate, and optimize multi-agent graph topologies instead of linear chains. Use when decomposing complex tasks, structuring subagent workflows, setting barriers, configuring model tiering, avoiding false edges, or optimizing latency and cost.
+description: Master architectural skill for AI agents to design, orchestrate, and optimize multi-agent graph topologies instead of linear chains. Use when decomposing complex tasks, structuring subagent workflows, setting barriers, configuring model tiering, integrating Anchor nodes, avoiding false edges, or optimizing latency and cost.
 ---
 
 # 🕸️ Graph Orchestrator Skill
@@ -18,27 +18,25 @@ This skill equips an AI agent to act as a **Graph Architect**. Instead of runnin
 * **Edge**: A true data dependency where a specific piece of data produced by Node A is required for Node B to operate.
   * **Rule**: Order alone is *not* an edge. Proximity in a prompt is *not* an edge. If Node B does not consume data produced by Node A, they must run concurrently.
 
-### B. Eliminating Context Window Failures
-Linear chains inside a single long context suffer from three fundamental breakdown patterns. Graph architecture eliminates them:
-1. **Agentic Laziness** $\rightarrow$ Solved by bounding each node's scope into dedicated, clean contexts.
-2. **Self-Preferential Bias** $\rightarrow$ Solved by routing outputs to independent Verifier nodes.
-3. **Goal Drift** $\rightarrow$ Solved by short-lived node contexts that consume original constraints without token-summarization degradation.
+### B. Anchor Nodes (Ground Truth)
+* **Anchor**: A non-negotiable execution gate (linter, test suite, compiler) powered by pure code (no LLM reasoning) that returns binary PASS/FAIL results. Anchors ensure topology alone isn't tricked by clever prompts or metric gaming.
+
+### C. Context Wall Isolation
+* Verifiers sitting on edges **MUST NOT** share context windows with upstream workers. Passing conversation transcripts into a verifier degrades it into a single loop in a costume.
 
 ---
 
 ## 2. Manifest Validation Tool
 
-Agents can validate declarative graph manifests for false edges and unneeded barriers using the built-in runner tool:
+Agents can validate declarative graph manifests for false edges, context walls, anchor nodes, and streaming modes using the runner tool:
 
 ```bash
-python3 skills/graph-orchestrator/scripts/graph_runner.py --manifest skills/graph-orchestrator/examples/manifest_template.json
+python3 skills/graph-orchestrator/scripts/graph_runner.py --manifest skills/graph-orchestrator/examples/manifest_template.json --mode pipeline
 ```
 
 ---
 
 ## 3. Topology Selection Guide
-
-When decomposing a complex task, choose from the following six core graph topologies:
 
 ```
 1. FAN-OUT                     2. DIAMOND (Fan-Out + Synthesize)
@@ -47,9 +45,9 @@ When decomposing a complex task, choose from the following six core graph topolo
    ├─► [Node B]                   ├─► [Worker 2] ──┼─► [Deterministic Reduce] ─► [Synthesizer]
    └─► [Node C]                   └─► [Worker 3] ──┘
 
-3. ROUTER                      4. ADVERSARIAL VERIFIER
-   [Input] ─► [Router Code]       [Worker Node] ─► [Candidate Result] ─► [Verifier Node] ──► [Accept/Reject]
-              ├─► [Branch A]
+3. ROUTER                      4. ADVERSARIAL VERIFIER WITH ANCHOR
+   [Input] ─► [Router Code]       [Worker Node] ─► [Candidate] ─► [ANCHOR] ─► [Verifier] ──► [Accept/Reject]
+              ├─► [Branch A]                                      (pytest)     (Fresh Context)
               └─► [Branch B]
 
 5. CONVERGING LOOP             6. TOURNAMENT
@@ -59,37 +57,21 @@ When decomposing a complex task, choose from the following six core graph topolo
    [Ledger Dedupe] ────┘
 ```
 
-### Topology Decision Matrix
-
-| Task Characteristics | Recommended Topology | Key Design Requirement |
-| :--- | :--- | :--- |
-| $N$ independent files, items, or endpoints to analyze | **Fan-Out** | Graceful error isolation (failures resolve to empty results, not crashes). |
-| Parallel extraction/analysis needing a single final report | **Diamond** | Fan-out $\rightarrow$ Deterministic Code Reduction (free) $\rightarrow$ Top-tier Synthesizer agent. |
-| Conditional workflows based on input type or payload size | **Router** | Classification judgment can be LLM; actual branch routing must be deterministic code. |
-| Critical findings, security claims, or code changes | **Adversarial Verifier** | Verifier node must attempt to *disprove* findings before passing downstream. |
-| Open-ended discovery (bug hunting, dependency mapping) | **Converging Loop** | "Loop-until-dry" exit condition + ledger of *all* seen items (accepted & rejected). |
-| Naming, ranking, or qualitative selection | **Tournament / Generate & Filter** | Pairwise comparative judging rather than absolute numerical scoring. |
-
 ---
 
 ## 4. Cost & Latency Optimization Rules
 
-### Rule 1: Streaming over Synchronization Barriers
-* **Barrier**: A point where downstream execution waits for *all* upstream parallel nodes to finish.
-* **Streaming**: Items flow independently through pipeline stages as soon as their individual node finishes.
-* **Directive**: Default to streaming. Only use a barrier when a stage genuinely requires the global dataset (e.g., cross-set deduplication or global ranking).
+### Rule 1: Pipeline Streaming (`pipeline()`) vs Synchronization Barriers (`parallel()`)
+* **`parallel()` Barrier**: Downstream execution waits for *all* upstream parallel nodes to finish. If 9 workers finish in 2s and 1 worker takes 20s, everything waits 20s.
+* **`pipeline()` Streaming**: Each item streams independently through stages as soon as its upstream node finishes. Fast items finish early without idling.
+* **Directive**: Default to `pipeline()` streaming. Use a barrier only for global dataset operations (cross-set deduplication or ranking).
 
 ### Rule 2: Model Tiering
-Do not run every node on the session's default high-capacity model.
 * **Fast/Cheaper Models**: Bounded extraction, single-file analysis, classification, formatting.
 * **Top-Tier Models**: Complex synthesis, adversarial verification, adjudication of disputed findings.
 
 ### Rule 3: Zero-LLM-Cost Plumbing (Deterministic Reduction)
-Never use an LLM node to perform operations that plain code can do deterministically:
-* Flattening arrays
-* Deduplicating exact string keys
-* Filtering out null/empty node results
-* Sorting by numeric metrics
+Never use an LLM node for operations that plain code can do deterministically (flattening arrays, deduping string keys, sorting).
 
 ---
 
@@ -98,16 +80,15 @@ Never use an LLM node to perform operations that plain code can do deterministic
 Before dispatching an agent graph, verify:
 - [ ] Have all "false edges" (sequential waits without data dependency) been removed?
 - [ ] Do all parallel nodes have bounded inputs and JSON schema outputs?
-- [ ] Are file-writing nodes isolated in separate workspaces/worktrees?
-- [ ] Is every verification node explicitly instructed to attempt disproof?
-- [ ] Does any iterative loop track both accepted and rejected items in a global ledger?
+- [ ] Are Anchor Truth Nodes (un-optimizable test/compiler gates) placed on critical edges?
+- [ ] Is Context Wall Isolation enforced between worker nodes and verifier nodes?
+- [ ] Are all 3 stopping conditions (dry threshold + max iterations + token budget) configured for iterative loops?
 - [ ] Is model tiering explicitly declared per node?
 
 ---
 
 ## 6. Reference Documentation
 
-For detailed specs and templates, read the subdocs:
 * [Topologies Spec](references/topologies.md)
 * [Diagnostic & Audit Checklist](references/diagnostic-checklist.md)
 * [Workflow Manifest Example](examples/manifest_template.json)
